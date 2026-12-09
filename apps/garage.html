@@ -79,12 +79,13 @@ h1{font-size:27px;font-weight:800;letter-spacing:-.03em;line-height:1.15;color:#
 body.is-owner .owner-only{display:inline-flex!important}
 
 .sync-pill{
+  display:inline-flex;align-items:center;gap:7px;
   font-size:12px;font-weight:600;padding:8px 12px;border-radius:var(--radius-sm);
   border:1px solid var(--border);background:var(--surface-1);color:var(--mut);
-  align-items:center;gap:7px;cursor:pointer;transition:all .18s;
+  cursor:pointer;transition:all .18s;
 }
-.sync-pill:hover{border-color:var(--border-strong);color:var(--txt)}
-.sync-pill .sdot{width:7px;height:7px;border-radius:50%;background:var(--mut)}
+.sync-pill:hover{border-color:var(--border-strong);color:var(--txt);background:var(--surface-2)}
+.sync-pill .sdot{width:7px;height:7px;border-radius:50%;background:var(--mut);flex:0 0 7px}
 .sync-pill.ok{color:#6ee7b7;border-color:rgba(16,185,129,.28);background:rgba(16,185,129,.07)}
 .sync-pill.ok .sdot{background:var(--green);box-shadow:0 0 8px var(--green)}
 .sync-pill.busy{color:#fcd34d;border-color:rgba(245,158,11,.35);background:rgba(245,158,11,.08)}
@@ -92,6 +93,8 @@ body.is-owner .owner-only{display:inline-flex!important}
 .sync-pill.err{color:#fca5a5;border-color:rgba(239,68,68,.35);background:rgba(239,68,68,.08)}
 .sync-pill.err .sdot{background:var(--red)}
 @keyframes pulse{50%{opacity:.35}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{animation:spin .85s linear infinite}
 
 .tabs{
   display:inline-flex;gap:4px;background:var(--surface-1);
@@ -230,7 +233,7 @@ textarea.inp{resize:vertical}
 .dens-btn:hover{color:var(--txt)}
 .dens-btn.on{background:var(--surface-3);border-color:var(--border-strong);color:#fff}
 
-/* ===================== СЕТКА КАРТОЧЕК (КРУПНЫЙ И КОМПАКТНЫЙ РЕЖИМЫ) ===================== */
+/* ===================== СЕТКА КАРТОЧЕК ===================== */
 .vgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .vgrid.compact{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
 .vgrid.grouped{display:block}
@@ -599,8 +602,10 @@ window.addEventListener('error',function(ev){
       <div class="ph-sub" id="hSub"></div>
     </div>
     <div class="ph-actions">
-      <button type="button" class="sync-pill owner-only" id="syncPill" onclick="forceManualSync()" title="Нажмите для принудительной синхронизации с GitHub">
-        <span class="sdot"></span><span id="syncTxt">Синхронизировано</span>
+      <button type="button" class="sync-pill ok" id="syncPill" onclick="handleSyncPillClick()" title="Синхронизация в реальном времени · Нажмите для проверки">
+        <span class="sdot"></span>
+        <span id="syncTxt">Live · актуально</span>
+        <svg class="ic" id="syncRefIc" style="width:13px;height:13px;opacity:.75" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
       </button>
       <button type="button" class="btn ghost slim owner-only" id="depsBtn" onclick="openDepsManager()" title="Управление разделами и классами">
         <svg class="ic" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
@@ -778,7 +783,7 @@ function markDeletedId(id){
  try{LS.set(DEL_K,JSON.stringify(DELETED_IDS))}catch(e){}
 }
 
-/* ===================== УТИЛИТЫ И UTF-8 BASE64 БЕЗ ЛИМИТА ДЛИНЫ ===================== */
+/* ===================== УТИЛИТЫ И UTF-8 BASE64 ===================== */
 function $(s){return document.querySelector(s)}
 function qsa(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))}
 
@@ -873,11 +878,15 @@ function b64d(b64){
  return decodeURIComponent(escape(atob(clean)));
 }
 
-function setSyncStatus(mode,txt){
- var el=$('#syncPill'),tx=$('#syncTxt');
+function setSyncStatus(mode,txt,spinning){
+ var el=$('#syncPill'),tx=$('#syncTxt'),ic=$('#syncRefIc');
  if(!el)return;
- el.className='sync-pill owner-only '+(mode||'ok');
- if(tx)tx.textContent=txt||'Синхронизировано';
+ el.className='sync-pill '+(mode||'ok');
+ if(tx)tx.textContent=txt||'Live · актуально';
+ if(ic){
+  if(spinning)ic.classList.add('spin');
+  else ic.classList.remove('spin');
+ }
 }
 
 function fetchT(url,opts,ms){
@@ -1068,6 +1077,7 @@ setInterval(function(){
  if(prev!==adminMode){
   render();
   if(adminMode&&dataDirty&&!pushInFlight)doPush();
+  else if(!adminMode)setSyncStatus('ok','Live · актуально');
  }
 },400);
 
@@ -1164,12 +1174,54 @@ function countClassUsage(depKey,clsKey){
  return n;
 }
 
-/* ===================== НАДЁЖНАЯ СИНХРОНИЗАЦИЯ С GITHUB (ОБХОД ЛИМИТА 1 МБ И КЭША CDN) ===================== */
-var NET_TO_REV=12000;
+/* ===================== МОМЕНТАЛЬНАЯ СИНХРОНИЗАЦИЯ (GITHUB API ETAG + BLOBS + BROADCAST) ===================== */
+var NET_TO_REV=10000;
 var NET_TO_DATA=45000;
 var NET_TO_WRITE=60000;
 var GARAGE_DATA_FILE='garage_data.json';
 var GARAGE_REV_FILE='garage_rev.txt';
+
+var lastKnownBlobSha='';
+var lastRevEtag='';
+var lastPushAt=0;
+var liveTimer=null;
+var liveCheckInFlight=false;
+var apiRateLimitedUntil=0;
+
+/* Мгновенный обмен между вкладками одного браузера */
+var bc=null;
+try{
+ if(typeof BroadcastChannel!=='undefined'){
+  bc=new BroadcastChannel('mta_garage_live_v1');
+  bc.onmessage=function(ev){
+   var msg=ev&&ev.data;
+   if(!msg||msg.type!=='sync')return;
+   if(typeof msg.rev==='number'&&msg.rev>localRev){
+    if(msg.deps&&Array.isArray(msg.deps))DEPS=cloneDeps(msg.deps);
+    if(msg.deletedIds)DELETED_IDS=msg.deletedIds;
+    if(Array.isArray(msg.items))ITEMS=sanitizeItemsList(msg.items);
+    localRev=msg.rev;
+    if(msg.blobSha)lastKnownBlobSha=msg.blobSha;
+    saveToIndexedDB();
+    render();
+   }
+  };
+ }
+}catch(e){bc=null}
+
+function broadcastSnapshot(blobSha){
+ if(!bc)return;
+ try{
+  bc.postMessage({
+   type:'sync',
+   rev:localRev,
+   blobSha:blobSha||lastKnownBlobSha,
+   items:ITEMS,
+   deps:DEPS,
+   deletedIds:DELETED_IDS
+  });
+ }catch(e){}
+}
 
 function rawUrl(file,tag){return 'https://raw.githubusercontent.com/'+REPO+'/'+BRANCH+'/'+file+'?v='+(tag||Date.now())}
 function rawGet(file,tag,ms){
@@ -1179,23 +1231,55 @@ function rawGet(file,tag,ms){
   return r.text();
  });
 }
+
+/* Скачивание слепка напрямую по SHA блоба (0% кэша, до 100 МБ) */
 function apiBlobBySha(sha){
  var h={Accept:'application/vnd.github+json'};
  if(ADMIN_KEY)h.Authorization='token '+ADMIN_KEY;
- return fetchT('https://api.github.com/repos/'+REPO+'/git/blobs/'+sha+'?t='+Date.now(),{headers:h,cache:'no-store'},NET_TO_DATA)
-  .then(function(r){if(!r.ok)throw new Error('Blob '+r.status);return r.json()})
+ return fetchT('https://api.github.com/repos/'+REPO+'/git/blobs/'+sha,{headers:h,cache:'no-store'},NET_TO_DATA)
+  .then(function(r){
+   if(r.status===403||r.status===429){
+    apiRateLimitedUntil=Date.now()+60000;
+    throw new Error('RateLimit '+r.status);
+   }
+   if(!r.ok)throw new Error('Blob '+r.status);
+   return r.json();
+  })
   .then(function(j){return b64d(j.content||'')});
 }
-function apiSmallFile(path){
+
+/* Проверка актуальной ревизии через GitHub API с ETag (304 Not Modified не тратит лимит API) */
+function checkRevMetaViaApi(){
+ if(Date.now()<apiRateLimitedUntil){
+  return rawGet(GARAGE_REV_FILE,Date.now(),NET_TO_REV).then(function(txt){
+   return {changed:true,text:txt};
+  });
+ }
  var h={Accept:'application/vnd.github+json'};
  if(ADMIN_KEY)h.Authorization='token '+ADMIN_KEY;
- return fetchT('https://api.github.com/repos/'+REPO+'/contents/'+path+'?t='+Date.now(),{headers:h,cache:'no-store'},NET_TO_REV)
-  .then(function(r){if(!r.ok)throw new Error('API '+r.status);return r.json()})
-  .then(function(j){
-   if(j&&j.content)return b64d(j.content);
-   throw new Error('empty');
+ if(lastRevEtag)h['If-None-Match']=lastRevEtag;
+
+ return fetchT('https://api.github.com/repos/'+REPO+'/contents/'+GARAGE_REV_FILE,{headers:h,cache:'no-store'},NET_TO_REV)
+  .then(function(r){
+   if(r.status===304){
+    return {changed:false};
+   }
+   if(r.status===403||r.status===429){
+    apiRateLimitedUntil=Date.now()+60000;
+    return rawGet(GARAGE_REV_FILE,Date.now(),NET_TO_REV).then(function(txt){
+     return {changed:true,text:txt};
+    });
+   }
+   if(!r.ok)throw new Error('API '+r.status);
+   var etag=r.headers.get('ETag');
+   if(etag)lastRevEtag=etag;
+   return r.json().then(function(j){
+    if(j&&j.content)return {changed:true,text:b64d(j.content)};
+    throw new Error('empty');
+   });
   });
 }
+
 function ghHeaders(){return {Authorization:'token '+ADMIN_KEY,Accept:'application/vnd.github+json','Content-Type':'application/json'}}
 function ghReq(method,path,body){
  var sep=path.indexOf('?')>=0?'&':'?';
@@ -1215,24 +1299,25 @@ function commit(){
  syncGlobalOwnerAuth();
  localRev=(typeof localRev==='number'?localRev:0)+1;
  saveToIndexedDB();
+ broadcastSnapshot();
  dataDirty=true;
  LS.set(PENDING_K,String(Date.now()));
  if(!REPO||!adminMode||!ADMIN_KEY)return;
- setSyncStatus('busy','Сохранение…');
+ setSyncStatus('busy','Публикация…',true);
  if(pushInFlight)return;
  if(pushTimer)clearTimeout(pushTimer);
- pushTimer=setTimeout(doPush,180);
+ pushTimer=setTimeout(doPush,40);
 }
 
-window.forceManualSync=function(){
+window.handleSyncPillClick=function(){
  syncGlobalOwnerAuth();
- if(!adminMode||!ADMIN_KEY){
-  toast('Войдите в режим владельца для синхронизации',true);
-  return;
+ if(adminMode&&ADMIN_KEY){
+  dataDirty=true;
+  pushRetries=0;
+  if(!pushInFlight)doPush();
+ }else{
+  checkRemoteUpdate(true,true);
  }
- dataDirty=true;
- pushRetries=0;
- if(!pushInFlight)doPush();
 };
 
 function doPush(){
@@ -1244,7 +1329,7 @@ function doPush(){
  dataDirty=false;
  pushInFlight=true;
  var rev=localRev;
- setSyncStatus('busy','Сохранение в GitHub…');
+ setSyncStatus('busy','Сохранение в GitHub…',true);
 
  var snapshot=JSON.stringify({
   rev:rev,
@@ -1286,38 +1371,51 @@ function doPush(){
  }).then(function(){
   pushInFlight=false;
   pushRetries=0;
+  lastPushAt=Date.now();
+  lastKnownBlobSha=dataSha;
+  lastRevEtag='';
   saveToIndexedDB();
+  broadcastSnapshot(dataSha);
   LS.remove(PENDING_K);
-  setSyncStatus('ok','Сохранено в GitHub · '+ITEMS.length);
-  if(dataDirty)pushTimer=setTimeout(doPush,250);
+  setSyncStatus('ok','Опубликовано · '+ITEMS.length,false);
+  if(dataDirty)pushTimer=setTimeout(doPush,120);
  }).catch(function(code){
   pushInFlight=false;
   dataDirty=true;
   if(pushRetries<4){
    pushRetries++;
-   setSyncStatus('busy','Повтор отправки ('+pushRetries+'/4)…');
-   pushTimer=setTimeout(doPush,1500*pushRetries);
+   setSyncStatus('busy','Повтор отправки ('+pushRetries+'/4)…',true);
+   pushTimer=setTimeout(doPush,1200*pushRetries);
   }else{
-   setSyncStatus('err','Локально (нажмите для повтора)');
+   setSyncStatus('err','Локально (нажмите для повтора)',false);
    toast('Ошибка отправки в GitHub ('+code+'). Нажмите на статус вверху для повтора.',true);
   }
  });
 }
 
-/* Получаем точный SHA из garage_rev.txt, затем скачиваем garage_data.json без ограничений по размеру */
-function fetchLatestRemoteGarage(){
- return apiSmallFile(GARAGE_REV_FILE).catch(function(){
-  return rawGet(GARAGE_REV_FILE,Date.now(),NET_TO_REV);
- }).then(function(revTxt){
-  var parts=String(revTxt||'').trim().split(':');
+/* Загружаем данные мгновенно через GitHub API (без кэша raw.githubusercontent.com) */
+function fetchLatestRemoteGarage(forceBypassEtag){
+ if(forceBypassEtag)lastRevEtag='';
+ return checkRevMetaViaApi().then(function(meta){
+  if(!meta.changed){
+   return {notModified:true};
+  }
+  var parts=String(meta.text||'').trim().split(':');
   var rRev=parseInt(parts[0],10)||0;
   var blobSha=(parts[1]||'').trim();
-  var cacheTag=blobSha||(rRev+'_'+Date.now());
-  return rawGet(GARAGE_DATA_FILE,cacheTag,NET_TO_DATA).catch(function(){
-   if(blobSha)return apiBlobBySha(blobSha);
-   throw new Error('no data');
-  }).then(function(txt){
-   return parseGarageText(txt,rRev);
+
+  if(blobSha && blobSha===lastKnownBlobSha && ITEMS.length>0 && rRev<=localRev){
+   return {notModified:true};
+  }
+
+  var loadPromise=blobSha
+   ? apiBlobBySha(blobSha).catch(function(){return rawGet(GARAGE_DATA_FILE,blobSha,NET_TO_DATA)})
+   : rawGet(GARAGE_DATA_FILE,Date.now(),NET_TO_DATA);
+
+  return loadPromise.then(function(txt){
+   var parsed=parseGarageText(txt,rRev);
+   parsed.blobSha=blobSha;
+   return parsed;
   });
  }).catch(function(){
   return rawGet(GARAGE_DATA_FILE,Date.now(),NET_TO_DATA).then(function(txt){
@@ -1339,6 +1437,105 @@ function parseGarageText(txt,hintRev){
   deps:(j.deps&&Array.isArray(j.deps)&&j.deps.length)?cloneDeps(j.deps):null
  };
 }
+
+/* Фоновая проверка обновлений для всех посетителей */
+function checkRemoteUpdate(forceBypassEtag,showUserFeedback){
+ if(!REPO||liveCheckInFlight)return;
+ if(pushInFlight||dataDirty||(Date.now()-lastPushAt<4000))return;
+ /* Не перерисовываем сетку прямо в момент редактирования текста */
+ if(document.activeElement&&document.activeElement.isContentEditable)return;
+
+ liveCheckInFlight=true;
+ if(showUserFeedback){
+  setSyncStatus('busy','Проверка обновлений…',true);
+ }
+
+ fetchLatestRemoteGarage(!!forceBypassEtag).then(function(remote){
+  liveCheckInFlight=false;
+  if(!remote||remote.notModified){
+   if(showUserFeedback){
+    setSyncStatus('ok',adminMode?('Опубликовано · '+ITEMS.length):'Live · актуально',false);
+    toast('Каталог уже актуален');
+   }
+   return;
+  }
+
+  if(adminMode&&ADMIN_KEY&&ITEMS.length>0&&(localRev>remote.rev||ITEMS.length>remote.items.length)){
+   DEPS=cloneDeps(DEPS);
+   saveToIndexedDB();
+   dataDirty=true;
+   doPush();
+   return;
+  }
+
+  var hadItems=ITEMS.length>0;
+  var prevSig=localRev+':'+lastKnownBlobSha+':'+ITEMS.length;
+
+  if(remote.deps&&remote.deps.length){
+   DEPS=cloneDeps(remote.deps);
+   saveDepsSync();
+  }
+  localRev=Math.max(localRev,remote.rev||0);
+  if(remote.blobSha)lastKnownBlobSha=remote.blobSha;
+  ITEMS=sanitizeItemsList(remote.items);
+  saveToIndexedDB();
+
+  var newSig=localRev+':'+lastKnownBlobSha+':'+ITEMS.length;
+  booted=true;
+  render();
+
+  /* Если открыта галерея — обновляем текущий слайд актуальными данными */
+  if($('#lb')&&$('#lb').classList.contains('show')&&lbList.length&&lbPos>=0){
+   var curId=lbList[lbPos]&&lbList[lbPos].id;
+   var updatedList=visibleItems().filter(function(x){return !!x.photo});
+   if(updatedList.length){
+    lbList=updatedList;
+    var foundIdx=0;
+    for(var i=0;i<lbList.length;i++){if(lbList[i].id===curId){foundIdx=i;break}}
+    lbPos=foundIdx;
+    renderLbSlide();
+   }
+  }
+
+  setSyncStatus('ok',adminMode?('Опубликовано · '+ITEMS.length):'Live · актуально',false);
+
+  if(hadItems && prevSig!==newSig && !adminMode){
+   toast('Каталог обновлён владельцем');
+  }else if(showUserFeedback){
+   toast('Данные обновлены');
+  }
+ }).catch(function(){
+  liveCheckInFlight=false;
+  if(showUserFeedback){
+   setSyncStatus('ok',adminMode?('Опубликовано · '+ITEMS.length):'Live · актуально',false);
+  }
+ });
+}
+
+function startLiveSyncLoop(){
+ if(liveTimer)clearInterval(liveTimer);
+ liveTimer=setInterval(function(){
+  if(document.hidden)return;
+  checkRemoteUpdate(false,false);
+ },3500);
+
+ document.addEventListener('visibilitychange',function(){
+  if(!document.hidden){
+   checkRemoteUpdate(false,false);
+  }
+ });
+ window.addEventListener('focus',function(){
+  checkRemoteUpdate(false,false);
+ });
+}
+
+window.addEventListener('beforeunload',function(e){
+ flushOpenDepAndClassInputs();
+ if(dataDirty||pushInFlight){
+  e.preventDefault();
+  e.returnValue='';
+ }
+});
 
 function showLoadingSkeleton(){
  var grid=$('#vgrid');
@@ -1381,39 +1578,12 @@ function initApp(){
   if(hasPending&&ITEMS.length&&adminMode&&ADMIN_KEY){
    dataDirty=true;
    doPush();
+   startLiveSyncLoop();
    return;
   }
 
-  fetchLatestRemoteGarage().then(function(remote){
-   if(!remote){
-    if(!booted){booted=true;render()}
-    return;
-   }
-   /* Если у владельца локально больше карточек или выше ревизия — оставляем локальные и отправляем их на GitHub */
-   if(adminMode&&ADMIN_KEY&&ITEMS.length>0&&(localRev>remote.rev||ITEMS.length>remote.items.length)){
-    DEPS=cloneDeps(DEPS);
-    saveToIndexedDB();
-    dataDirty=true;
-    doPush();
-    render();
-    return;
-   }
-
-   if(remote.deps&&remote.deps.length){
-    DEPS=cloneDeps(remote.deps);
-    saveDepsSync();
-   }
-   localRev=Math.max(localRev,remote.rev||0);
-   ITEMS=sanitizeItemsList(remote.items);
-   saveToIndexedDB();
-   booted=true;
-   render();
-   if(adminMode&&ADMIN_KEY){
-    setSyncStatus('ok','Синхронизировано · '+ITEMS.length);
-   }
-  }).catch(function(){
-   if(!booted){booted=true;render()}
-  });
+  checkRemoteUpdate(true,false);
+  startLiveSyncLoop();
  });
 }
 
@@ -1454,8 +1624,6 @@ function flushOpenDepAndClassInputs(){
  }
  return changed;
 }
-
-window.addEventListener('beforeunload',flushOpenDepAndClassInputs);
 
 function openDepsManager(){
  syncGlobalOwnerAuth();
@@ -1985,7 +2153,7 @@ function openForm(it){
   (isCars?'<div class="full"><label class="flab">Максимальная скорость, км/ч</label><input class="inp" id="fSpeed" style="width:100%" value="'+esc(it?it.speed:'')+'" placeholder="250"></div>':'')+
   (isCars?'<div class="full"><label class="flab">Класс транспорта</label><div id="fClsBox"></div></div>':'')+
   '<div class="full"><label class="flab">Изображение</label><div class="aph" id="fAph"></div>'+
-  '<div class="hint">Нажмите на область выше или перетащите сюда скриншот. Изображение автоматически оптимизируется без потери качества для мгновенной загрузки у всех пользователей.</div></div>'+
+  '<div class="hint">Нажмите на область выше или перетащите сюда скриншот. Изменения мгновенно синхронизируются у всех зрителей.</div></div>'+
  '</div></div>'+
  '<div class="m-foot"><button type="button" class="btn ghost" onclick="closeM()">Отмена</button>'+
  '<button type="button" class="btn" onclick="saveForm()">'+(it?'Сохранить изменения':'Добавить в каталог')+'</button></div>'+
